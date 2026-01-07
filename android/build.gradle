@@ -1,0 +1,39 @@
+buildscript {
+    ext {
+        buildToolsVersion = "35.0.0"
+        minSdkVersion = 24
+        compileSdkVersion = 35
+        targetSdkVersion = 35
+        ndkVersion = "27.1.12297006"
+    // Use a Kotlin release compatible with native modules
+    kotlinVersion = "1.8.22"
+    }
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        // Android Gradle Plugin - choose a compatible AGP for the Gradle wrapper
+        classpath("com.android.tools.build:gradle:8.1.1")
+        // React Native Gradle plugin (no version required in many templates)
+        classpath("com.facebook.react:react-native-gradle-plugin")
+        // Kotlin Gradle plugin pinned to ext.kotlinVersion
+        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:${kotlinVersion}")
+    }
+}
+
+apply plugin: "com.facebook.react.rootproject"
+
+// Force Kotlin jvmTarget for all subprojects (helps with node modules using Kotlin)
+subprojects {
+    // Configure Kotlin compile tasks lazily for all subprojects. Using
+    // configureEach avoids calling afterEvaluate and prevents "already
+    // evaluated" errors on some Gradle versions.
+    // Configure Kotlin compile tasks to target JVM 1.8 to match many native
+    // modules' Android Gradle settings.
+    tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
+        kotlinOptions {
+            jvmTarget = "1.8"
+        }
+    }
+}
