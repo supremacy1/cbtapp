@@ -1,0 +1,409 @@
+
+
+### App Name Idea
+*JAMBSharp* or *PassNow* — students search for this on Play Store.
+
+### Version 1 - Build ONLY These
+
+*For Student:*
+1. *Sign Up* - Name, Phone, Exam Type (JAMB / WAEC / Post-UTME)
+2. *Select Subject* - English, Maths, Physics, Chemistry, Biology, CRS, Economics, etc.
+3. *Practice Mode* - 40 questions, timer like real JAMB (2 hours), instant result
+4. *Exam Mode (CBT)* - Exactly like JAMB: Can skip, go back, calculator, see time left
+5. *Result + Correction* - Score, what you got wrong, correct answer + explanation
+6. *Leaderboard* - Top 10 scorers this week (makes them addicted)
+
+*For You (Admin):*
+- Add questions from your phone / web dashboard
+
+Don't add video lessons yet. Questions alone will sell it.
+
+### Tech Stack
+
+*App:* React Native + Expo
+*Backend:* Firebase - Auth, Firestore, Storage
+*Payment:* Paystack (React Native SDK or WebView)
+*State:* Zustand or Redux Toolkit (use Zustand, simpler)
+
+### Database Structure (Firestore)
+users/
+  {userId}/
+    name, phone, examType: "JAMB", isPremium: false
+
+questions/
+  {questionId}/
+    subject: "Physics"
+    topic: "Motion"
+    question: "A car moves..."
+    options: ["A", "B", "C", "D"]
+    correctAnswer: 1  // index
+    explanation: "Because..."
+
+exams/
+  {examId}/
+    userId, subject, score, total, date, answers: [...]
+
+leaderboard/
+  {userId}/
+    name, totalScore, examsTaken
+### How The Money Works
+
+*Pricing - This is the key:*
+- *FREE:* 1 free exam per subject per day (to hook them)
+- *₦2,500 / Month - Premium:* Unlimited exams, all subjects, explanations, leaderboard
+- *₦5,000 - JAMB Package:* Unlimited + Post-UTME past questions + Study timetable PDF
+
+Use Paystack: User clicks "Go Premium" -> Paystack WebView opens -> Payment success -> `isPremium = true` in Firestore.
+
+### Folder Structure (React Native + Expo)
+/app
+  /(auth) - login.jsx, register.jsx
+  /(tabs) - home.jsx, practice.jsx, results.jsx, leaderboard.jsx
+  /exam/[subject].jsx - The CBT screen
+/components
+  /QuestionCard.jsx
+  /Timer.jsx
+  /ResultCard.jsx
+/lib
+  /firebase.js
+  /paystack.js
+  /questions.js
+
+
+
+*Pro Tip:* Add *Offline Mode*. Many students have no data. Let them download 500 questions once, then practice offline. This will make you beat all other apps.
+
+Do you want me to:
+1. Write the *full code for the Exam Screen* (Timer + Questions + Submit) in React Native?
+2. Or write the *Firebase questions structure + how to add 500 questions fast*?
+
+Best is *BOTH — but do it this way: API to generate, ADMIN to approve.*
+
+If you pick only one, you will suffer:
+
+### If You Only Use ADMIN (Manual)
+*Good:* Questions are 100% correct, real JAMB style.
+*Bad:* You will die of stress. To add 5,000 questions by typing, it will take you 3 months. You will quit before you launch.
+
+### If You Only Use API (Auto)
+*Good:* You get 5,000 questions in 1 day.
+*Bad:* AI sometimes makes mistakes. It can give wrong answer or wrong explanation. Students will insult you in reviews and uninstall. Play Store will kill your app.
+
+### The BEST System (What Top Apps Do)
+
+*1. API Generates -> 2. ADMIN Approves -> 3. App Shows*
+
+This is the winner. Here is how it works:
+
+*Step 1: API Generates (Bulk)*
+You type: `Physics - Motion - 50 questions`
+Gemini generates 50 questions in 10 seconds and saves them to Firestore as `status: "pending"`
+
+*Step 2: ADMIN Reviews (Fast)*
+You open your Admin Dashboard, you see the list. You just click:
+- ✅ Approve - Good question, goes live
+- ❌ Reject - Wrong question, delete
+- ✏️ Edit - Fix small mistake
+
+You can approve 100 questions in 15 minutes.
+
+*Step 3: App Shows Only Approved*
+Your React Native app only reads questions where `status == "approved"`. Students never see bad questions.
+
+### Your Firestore Structure For This
+questions/
+  {questionId}/
+    subject: "Physics"
+    question: "..."
+    options: [...]
+    correctAnswer: 1
+    explanation: "..."
+    status: "pending" // or "approved" or "rejected"
+    source: "ai" // or "manual"
+### My Final Advice For You
+
+*Start like this:*
+1. *Week 1:* Use API to generate 1,000 questions for English + Maths + Physics only
+2. *Approve them yourself* in your admin panel
+3. *Launch* with those 3 subjects
+4. *Later:* Add other subjects one by one
+
+Don't wait to have all subjects. Launch with 3 subjects that are perfect, students will pay.
+
+Do you want me to build you the *Admin Panel* now?
+
+It will have:
+- Box to type Subject + Topic
+- Button "Generate with AI"
+- List of Pending questions with Approve / Reject buttons
+
+Perfect! Let's build the full *Laravel Admin Panel* now. Copy this step by step.
+
+### Step 1: Setup Project
+composer create-project laravel/laravel jamb-admin
+cd jamb-admin
+composer require guzzlehttp/guzzle
+Add to `.env`:
+GEMINI_API_KEY=your_gemini_key_from_aistudio.google.com
+### Step 2: Migration - `database/migrations/2026_01_01_create_questions_table.php`
+<?php
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration {
+    public function up(): void {
+        Schema::create('questions', function (Blueprint $table) {
+            $table->id();
+            $table->string('subject');
+            $table->string('topic');
+            $table->text('question');
+            $table->json('options'); // ["opt1","opt2","opt3","opt4"]
+            $table->integer('correct_answer'); // 0,1,2,3
+            $table->text('explanation')->nullable();
+            $table->enum('status', ['pending','approved','rejected'])->default('pending');
+            $table->string('source')->default('ai');
+            $table->timestamps();
+        });
+    }
+    public function down(): void {
+        Schema::dropIfExists('questions');
+    }
+};
+Run:
+php artisan migrate
+### Step 3: Model - `app/Models/Question.php`
+<?php
+namespace App\Models;
+use Illuminate\Database\Eloquent\Model;
+
+class Question extends Model {
+    protected $fillable = [
+        'subject','topic','question','options','correct_answer','explanation','status','source'
+    ];
+
+    protected $casts = [
+        'options' => 'array',
+    ];
+}
+### Step 4: Controller - `app/Http/Controllers/Admin/QuestionController.php`
+<?php
+namespace App\Http\Controllers\Admin;
+use App\Http\Controllers\Controller;
+use App\Models\Question;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
+
+class QuestionController extends Controller
+{
+    // Show Admin Dashboard
+    public function index()
+    {
+        $pending = Question::where('status', 'pending')->latest()->paginate(20);
+        $stats = [
+            'pending' => Question::where('status','pending')->count(),
+            'approved' => Question::where('status','approved')->count(),
+            'total' => Question::count(),
+        ];
+        return view('admin.questions', compact('pending', 'stats'));
+    }
+
+    // Generate with Gemini AI
+    public function generate(Request $request)
+    {
+        $request->validate([
+            'subject' => 'required|string',
+            'topic' => 'required|string',
+            'count' => 'required|integer|min:5|max:50',
+        ]);
+
+        $prompt = "Generate {$request->count} JAMB {$request->subject} questions on the topic '{$request->topic}'.
+        Questions must be JAMB standard, tricky but fair for Nigerian students.
+        Return ONLY valid JSON array, no markdown, no extra text.
+        Format:
+        [
+          {
+            \"question\": \"...\",
+            \"options\": [\"opt1\",\"opt2\",\"opt3\",\"opt4\"],
+            \"correct_answer\": 0,
+            \"explanation\": \"short explanation\"
+          }
+        ]";
+
+        $response = Http::post("https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=" . env('GEMINI_API_KEY'), [
+            'contents' => [
+                ['parts' => [['text' => $prompt]]]
+            ]
+        ]);
+
+        if (!$response->successful()) {
+            return back()->with('error', 'Gemini API failed: ' . $response->body());
+        }
+
+        $text = $response->json('candidates.0.content.parts.0.text');
+        $text = str_replace(['```json', '```'], '', $text);
+        $text = trim($text);
+
+        $questions = json_decode($text, true);
+
+        if (!is_array($questions)) {
+            return back()->with('error', 'AI returned invalid JSON. Try again.');
+        }
+
+        foreach ($questions as $q) {
+            Question::create([
+                'subject' => $request->subject,
+                'topic' => $request->topic,
+                'question' => $q['question'],
+                'options' => $q['options'],
+                'correct_answer' => $q['correct_answer'],
+                'explanation' => $q['explanation'] ?? '',
+                'status' => 'pending',
+                'source' => 'ai',
+            ]);
+        }
+
+        return back()->with('success', count($questions) . ' questions generated! Approve them below.');
+    }
+
+    // Approve
+    public function approve($id)
+    {
+        Question::findOrFail($id)->update(['status' => 'approved']);
+        return back()->with('success', 'Approved ✅');
+    }
+
+    // Reject / Delete
+    public function reject($id)
+    {
+        Question::findOrFail($id)->delete();
+        return back()->with('success', 'Rejected ❌');
+    }
+
+    // Bulk Approve All Pending
+    public function approveAll()
+    {
+        Question::where('status','pending')->update(['status'=>'approved']);
+        return back()->with('success', 'All pending approved!');
+    }
+}
+### Step 5: Routes - `routes/web.php`
+<?php
+use App\Http\Controllers\Admin\QuestionController;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/', function(){ return redirect('/admin'); });
+
+Route::prefix('admin')->group(function(){
+    Route::get('/', [QuestionController::class, 'index'])->name('admin.index');
+    Route::post('/generate', [QuestionController::class, 'generate'])->name('admin.generate');
+    Route::post('/approve/{id}', [QuestionController::class, 'approve'])->name('admin.approve');
+    Route::post('/reject/{id}', [QuestionController::class, 'reject'])->name('admin.reject');
+    Route::post('/approve-all', [QuestionController::class, 'approveAll'])->name('admin.approveAll');
+});
+### Step 6: Blade View - `resources/views/admin/questions.blade.php`
+
+This is your full dashboard. Copy everything.
+<!DOCTYPE html>
+<html>
+<head>
+    <title>JAMB Admin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 p-5">
+<div class="max-w-4xl mx-auto">
+
+    <h1 class="text-3xl font-bold mb-4">🎓 JAMB Admin - Question Generator</h1>
+
+    {{-- Stats --}}
+    <div class="grid grid-cols-3 gap-4 mb-6">
+        <div class="bg-white p-4 rounded shadow text-center"><p class="text-2xl font-bold">{{ $stats['pending'] }}</p><p>Pending</p></div>
+        <div class="bg-white p-4 rounded shadow text-center"><p class="text-2xl font-bold text-green-600">{{ $stats['approved'] }}</p><p>Approved</p></div>
+        <div class="bg-white p-4 rounded shadow text-center"><p class="text-2xl font-bold">{{ $stats['total'] }}</p><p>Total</p></div>
+    </div>
+
+    @if(session('success')) <div class="bg-green-100 text-green-800 p-3 rounded mb-4">{{ session('success') }}</div> @endif
+    @if(session('error')) <div class="bg-red-100 text-red-800 p-3 rounded mb-4">{{ session('error') }}</div> @endif
+
+    {{-- Generate Form --}}
+    <form action="{{ route('admin.generate') }}" method="POST" class="bg-white p-5 rounded shadow mb-6">
+        @csrf
+        <div class="grid grid-cols-3 gap-4">
+            <div>
+                <label>Subject</label>
+                <select name="subject" class="w-full border p-2 rounded">
+                    <option>English</option><option>Mathematics</option><option>Physics</option>
+                    <option>Chemistry</option><option>Biology</option><option>Economics</option>
+                    <option>Government</option><option>CRS</option><option>Literature</option>
+                </select>
+            </div>
+            <div>
+                <label>Topic</label>
+                <input name="topic" placeholder="e.g Motion" class="w-full border p-2 rounded" required>
+            </div>
+            <div>
+                <label>Count</label>
+                <input type="number" name="count" value="20" min="5" max="50" class="w-full border p-2 rounded">
+            </div>
+        </div>
+        <button class="bg-green-600 text-white px-6 py-2 rounded mt-4">✨ Generate with AI</button>
+    </form>
+
+    {{-- Bulk Approve --}}
+    <form action="{{ route('admin.approveAll') }}" method="POST" class="mb-4">
+        @csrf
+        <button class="bg-blue-600 text-white px-4 py-2 rounded">Approve All Pending ✅</button>
+    </form>
+
+    {{-- Pending List --}}
+    <h2 class="text-xl font-bold mb-3">Pending Questions ({{ $pending->count() }})</h2>
+
+    @forelse($pending as $index => $q)
+    <div class="bg-white p-4 rounded shadow mb-4">
+        <p class="font-bold">{{ $index+1 }}. {{ $q->question }}</p>
+        <p class="text-sm text-gray-500">{{ $q->subject }} | {{ $q->topic }}</p>
+        <div class="mt-2">
+            @foreach($q->options as $i => $opt)
+                <p class="{{ $i == $q->correct_answer ? 'text-green-600 font-bold' : '' }}">
+                    {{ $i == $q->correct_answer ? '✅' : '' }} {{ chr(65+$i) }}. {{ $opt }}
+                </p>
+            @endforeach
+        </div>
+        <p class="italic text-sm mt-2">Explanation: {{ $q->explanation }}</p>
+        <div class="flex gap-2 mt-3">
+            <form action="{{ route('admin.approve', $q->id) }}" method="POST">@csrf<button class="bg-green-600 text-white px-4 py-1 rounded">Approve</button></form>
+            <form action="{{ route('admin.reject', $q->id) }}" method="POST">@csrf<button class="bg-red-600 text-white px-4 py-1 rounded">Reject</button></form>
+        </div>
+    </div>
+    @empty
+        <p>No pending questions. Generate some above!</p>
+    @endforelse
+
+    {{ $pending->links() }}
+</div>
+</body>
+</html>
+### Step 7: API For Your React Native App
+
+Add this to `routes/api.php` so your app can fetch ONLY approved questions:
+use App\Models\Question;
+use Illuminate\Http\Request;
+
+Route::get('/questions/{subject}', function($subject){
+    return Question::where('subject', $subject)
+        ->where('status', 'approved')
+        ->inRandomOrder()
+        ->limit(40)
+        ->get();
+});
+Your React Native app will call:
+GET https://yourdomain.com/api/questions/Physics
+And get 40 random approved questions. Done!
+
+### How To Use
+
+1. `php artisan serve` -> Go to `http://localhost:8000/admin`
+2. Select Physics, Topic Motion, 20 -> Generate
+3. Approve good ones, Reject bad ones
+4. Your app automatically gets the approved ones
+

@@ -1,90 +1,141 @@
 import React, { useState } from 'react';
-import { View, Alert, StyleSheet } from 'react-native';
-import { TextInput, Button, Text } from 'react-native-paper';
-// import api from '../services/api';
+import { Alert, SafeAreaView, ScrollView, StyleSheet, View } from 'react-native';
+import { Button, Text, TextInput } from 'react-native-paper';
+import api from '../services/api';
+import { colors } from '../theme';
 import Slideshow from './Slideshow';
 
 export default function Register({ navigation }) {
   const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  
+  const [loading, setLoading] = useState(false);
 
   const register = async () => {
+    if (loading) return;
+    setLoading(true);
     try {
-      await api.post('/auth/register', { name, email, password });
-      Alert.alert('Success', 'Registration complete');
-      navigation.replace('Login'); // 🔥 redirect
+      await api.post('/auth/register', {
+        name,
+        phone,
+        email,
+        password,
+      });
+      navigation.replace('Login');
     } catch (error) {
-      console.error(error);
-      Alert.alert('Error', 'Registration failed');
+      const message = error.response?.data?.error
+        || (error.request
+          ? 'Cannot reach the server. Make sure it is running and your phone and computer are on the same network.'
+          : error.message || 'An unexpected error occurred.');
+      Alert.alert(
+        'Could not create account',
+        message,
+      );
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#fff' }}>
-      <Slideshow />
-      <View style={styles.container}>
-      <Text variant="headlineSmall" style={styles.title}>Register</Text>
-      <TextInput label="Full Name" value={name} onChangeText={setName} style={styles.input} />
-      <TextInput label="Email" value={email} onChangeText={setEmail} style={styles.input} />
-      <TextInput
-        label="Password"
-        secureTextEntry
-        value={password}
-        onChangeText={setPassword}
-        style={styles.input}
-      />
-      <Button mode="contained" onPress={register} style={styles.button}>
-        Register
-      </Button>
-      <Button onPress={() => navigation.navigate('Login')}>
-        Back to Login
-      </Button>
-      </View>
-      <View style= {styles.home}>
-       <Button onPress={() => navigation.navigate('Landing')}>
-            <Text style={styles.homeText}>Home</Text>
+    <SafeAreaView style={styles.safeArea}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        <Slideshow />
+        <View style={styles.formCard}>
+          <Text style={styles.eyebrow}>START YOUR PREPARATION</Text>
+          <Text variant="headlineSmall" style={styles.title}>Create your account</Text>
+          <Text style={styles.description}>
+            Your exam type is selected after sign-in, before you choose a subject.
+          </Text>
 
-      </Button>
-    </View>
-    </View>
-    
+          <TextInput
+            mode="outlined"
+            label="Full name"
+            value={name}
+            onChangeText={setName}
+            autoComplete="name"
+            style={styles.input}
+          />
+          <TextInput
+            mode="outlined"
+            label="Phone number"
+            value={phone}
+            onChangeText={setPhone}
+            keyboardType="phone-pad"
+            autoComplete="tel"
+            style={styles.input}
+          />
+          <TextInput
+            mode="outlined"
+            label="Email address"
+            value={email}
+            onChangeText={setEmail}
+            autoCapitalize="none"
+            keyboardType="email-address"
+            autoComplete="email"
+            style={styles.input}
+          />
+          <TextInput
+            mode="outlined"
+            label="Password (at least 8 characters)"
+            secureTextEntry
+            value={password}
+            onChangeText={setPassword}
+            autoComplete="new-password"
+            style={styles.input}
+          />
+
+          <Button
+            mode="contained"
+            onPress={register}
+            loading={loading}
+            disabled={loading}
+            contentStyle={styles.submitContent}
+            style={styles.submitButton}
+          >
+            Create account
+          </Button>
+          <View style={styles.loginRow}>
+            <Text style={styles.loginPrompt}>Already registered?</Text>
+            <Button compact onPress={() => navigation.navigate('Login')}>
+              Sign in
+            </Button>
+          </View>
+        </View>
+        <Button onPress={() => navigation.navigate('Landing')} style={styles.backButton}>
+          Back to home
+        </Button>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
+
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
+  safeArea: { flex: 1, backgroundColor: colors.background },
+  content: { paddingBottom: 28 },
+  formCard: {
+    marginHorizontal: 20,
+    marginTop: 18,
     padding: 20,
-    justifyContent: 'center',
-    backgroundColor: '#fff',
+    borderRadius: 20,
+    backgroundColor: colors.surface,
   },
-  title: {
-    marginBottom: 20,
-    textAlign: 'center',
-  },
-  input: {
-    marginBottom: 10,
-  },
-  button: {
-    marginTop: 10,
-    marginBottom: 10,
-  },
-  home:{
-    backgroundColor: '#051261ff',
-    textAlign: 'center',
-    justifyContent: 'center',
+  eyebrow: { color: colors.green, fontSize: 10, fontWeight: '800', letterSpacing: 1.2 },
+  title: { marginTop: 5, color: colors.navy, fontWeight: '800' },
+  description: { marginTop: 6, marginBottom: 12, color: colors.muted, lineHeight: 20 },
+  input: { marginTop: 10, backgroundColor: colors.surface },
+  submitButton: { marginTop: 16, borderRadius: 10 },
+  submitContent: { minHeight: 48 },
+  loginRow: {
+    flexDirection: 'row',
     alignItems: 'center',
-    padding: 10,
-    marginBottom:20,
+    justifyContent: 'center',
+    marginTop: 12,
   },
-  homeText:{
-    alignItems: 'center',
-    padding: 10,
-    color: '#faf9f9ff',
-    fontSize: 16,
-    fontWeight: 'bold',
-    textAlign: 'center',
-    borderRadius: 10,
-  }
+  loginPrompt: { color: colors.muted, fontSize: 13 },
+  backButton: { alignSelf: 'center', marginTop: 8 },
 });

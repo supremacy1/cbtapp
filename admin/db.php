@@ -1,12 +1,29 @@
 <?php
 
 session_start();
+if (empty($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
 
-$host = 'localhost';
-$db   = 'cbt_app';
-$user = 'root';
-$pass = '';
-$charset = 'utf8mb4';
+$envFile = dirname(__DIR__) . DIRECTORY_SEPARATOR . '.env';
+if (is_file($envFile)) {
+    $envValues = parse_ini_file($envFile, false, INI_SCANNER_RAW);
+    if ($envValues === false) {
+        throw new RuntimeException('Unable to parse the project .env file.');
+    }
+    foreach ($envValues as $name => $value) {
+        if (getenv($name) === false) {
+            putenv($name . '=' . $value);
+            $_ENV[$name] = $value;
+        }
+    }
+}
+
+$host = getenv('DB_HOST') ?: 'localhost';
+$db = getenv('DB_NAME') ?: 'cbt_app';
+$user = getenv('DB_USER') !== false ? getenv('DB_USER') : 'root';
+$pass = getenv('DB_PASSWORD') !== false ? getenv('DB_PASSWORD') : '';
+$charset = getenv('DB_CHARSET') ?: 'utf8mb4';
 
 $dsn = "mysql:host=$host;dbname=$db;charset=$charset";
 $options = [

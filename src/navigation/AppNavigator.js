@@ -7,6 +7,7 @@ import Login from '../screens/LoginScreen';
 import Exams from '../screens/ExamListScreen';
 import Exam from '../screens/ExamScreen';
 import Result from '../screens/ResultScreen';
+import Leaderboard from '../screens/LeaderboardScreen';
 
 const Stack = createNativeStackNavigator();
 
@@ -19,6 +20,7 @@ export default function AppNavigator() {
       <Stack.Screen name="Exams" component={Exams} />
       <Stack.Screen name="Exam" component={Exam} />
       <Stack.Screen name="Result" component={Result} />
+      <Stack.Screen name="Leaderboard" component={Leaderboard} />
     </Stack.Navigator>
   );
 }

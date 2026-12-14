@@ -1,97 +1,60 @@
-This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
+# JAMBSharp CBT
 
-# Getting Started
+JAMBSharp is a React Native CBT practice app backed by the existing Express/MySQL API and PHP admin pages.
 
-> **Note**: Make sure you have completed the [Set Up Your Environment](https://reactnative.dev/docs/set-up-your-environment) guide before proceeding.
+## Features
 
-## Step 1: Start Metro
+- Student registration with name, phone number, email, and password
+- Post-login exam-type selection (JAMB, WAEC, or Post-UTME), saved to the user's profile
+- Subject selection, 40-question practice, and timed exam mode
+- Question navigation, answer review, and an in-exam calculator
+- Scored results with correct answers and explanations
+- Weekly top-10 leaderboard
+- Manual and AI-generated questions held for admin approval before they appear in the app
 
-First, you will need to run **Metro**, the JavaScript build tool for React Native.
+## Local setup
 
-To start the Metro dev server, run the following command from the root of your React Native project:
+1. Apply the migrations in order to the existing `cbt_app` database:
+
+   ```sh
+   mysql -u root -p cbt_app < server/migrations/001_exam_app.sql
+   mysql -u root -p cbt_app < server/migrations/002_exam_type_after_login.sql
+   mysql -u root -p cbt_app < server/migrations/003_seed_jamb_subjects.sql
+   ```
+
+   If migration `001` was already applied, apply any later migrations that have not been run. Migration `003` adds the built-in JAMB subjects missing from the `exams` table.
+
+2. Configure `server/.env` with the MySQL connection values and a long random `JWT_SECRET`. Keep secrets out of the mobile app and source control.
+3. Start the API in one terminal:
+
+   ```sh
+   cd server
+   npm start
+   ```
+
+4. Start Metro from the repository root in another terminal:
+
+   ```sh
+   npm start
+   ```
+
+5. Start Android:
+
+   ```sh
+   npm run android
+   ```
+
+The mobile API base URL is configured with `API_HOST` in `src/services/api.js`. Set it to the host computer's LAN address for a physical device, and keep both devices on the same network with incoming connections allowed on port 5000.
+
+## Admin
+
+Serve the `admin` directory through PHP with PDO MySQL enabled, then open `login.php`. The admin pages support subject creation, manual question entry, AI question generation, and pending-question approval. AI generation includes built-in JAMB and WAEC subject/topic choices; Post-UTME subjects remain configurable under Manage Subjects. Migration `003` preloads the built-in JAMB subjects; a WAEC subject is added to the exams table when questions are first generated for it.
+
+AI generation uses the Groq chat completions API. Copy `.env.example` to `.env`, add your `GROQ_API_KEY`, and optionally change `GROQ_MODEL` (defaults to `llama-3.3-70b-versatile`). The PHP admin loads this file from the project root; `.env` is ignored by Git. Generated questions remain pending until an administrator approves them.
+
+## Checks
 
 ```sh
-# Using npm
-npm start
-
-# OR using Yarn
-yarn start
+npm test -- --runInBand
+npm run lint
 ```
-
-## Step 2: Build and run your app
-
-With Metro running, open a new terminal window/pane from the root of your React Native project, and use one of the following commands to build and run your Android or iOS app:
-
-### Android
-
-```sh
-# Using npm
-npm run android
-
-# OR using Yarn
-yarn android
-```
-
-### iOS
-
-For iOS, remember to install CocoaPods dependencies (this only needs to be run on first clone or after updating native deps).
-
-The first time you create a new project, run the Ruby bundler to install CocoaPods itself:
-
-```sh
-bundle install
-```
-
-Then, and every time you update your native dependencies, run:
-
-```sh
-bundle exec pod install
-```
-
-For more information, please visit [CocoaPods Getting Started guide](https://guides.cocoapods.org/using/getting-started.html).
-
-```sh
-# Using npm
-npm run ios
-
-# OR using Yarn
-yarn ios
-```
-
-If everything is set up correctly, you should see your new app running in the Android Emulator, iOS Simulator, or your connected device.
-
-This is one way to run your app — you can also build it directly from Android Studio or Xcode.
-
-## Step 3: Modify your app
-
-Now that you have successfully run the app, let's make changes!
-
-Open `App.tsx` in your text editor of choice and make some changes. When you save, your app will automatically update and reflect these changes — this is powered by [Fast Refresh](https://reactnative.dev/docs/fast-refresh).
-
-When you want to forcefully reload, for example to reset the state of your app, you can perform a full reload:
-
-- **Android**: Press the <kbd>R</kbd> key twice or select **"Reload"** from the **Dev Menu**, accessed via <kbd>Ctrl</kbd> + <kbd>M</kbd> (Windows/Linux) or <kbd>Cmd ⌘</kbd> + <kbd>M</kbd> (macOS).
-- **iOS**: Press <kbd>R</kbd> in iOS Simulator.
-
-## Congratulations! :tada:
-
-You've successfully run and modified your React Native App. :partying_face:
-
-### Now what?
-
-- If you want to add this new React Native code to an existing application, check out the [Integration guide](https://reactnative.dev/docs/integration-with-existing-apps).
-- If you're curious to learn more about React Native, check out the [docs](https://reactnative.dev/docs/getting-started).
-
-# Troubleshooting
-
-If you're having issues getting the above steps to work, see the [Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
-
-# Learn More
-
-To learn more about React Native, take a look at the following resources:
-
-- [React Native Website](https://reactnative.dev) - learn more about React Native.
-- [Getting Started](https://reactnative.dev/docs/environment-setup) - an **overview** of React Native and how setup your environment.
-- [Learn the Basics](https://reactnative.dev/docs/getting-started) - a **guided tour** of the React Native **basics**.
-- [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
-- [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.

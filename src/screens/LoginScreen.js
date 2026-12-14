@@ -1,81 +1,114 @@
-import React,{useState} from 'react';
-import { View, Alert, StyleSheet } from 'react-native';
-import { TextInput, Button, Text } from 'react-native-paper';
-
+import React, { useState } from 'react';
+import { Alert, SafeAreaView, ScrollView, StyleSheet, View } from 'react-native';
+import { Button, Text, TextInput } from 'react-native-paper';
+import api, { saveSession } from '../services/api';
+import { colors } from '../theme';
 import Slideshow from './Slideshow';
 
 export default function Login({ navigation }) {
-  const [email,setEmail]=useState('');
-  const [password,setPassword]=useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [loading, setLoading] = useState(false);
 
-  const login = async()=>{
-    const r = await api.post('/auth/login',{ email,password });
-    api.defaults.headers.common['Authorization']=r.data.token;
-    navigation.replace('Exams');
+  const login = async () => {
+    if (loading) return;
+    setLoading(true);
+    try {
+      const response = await api.post('/auth/login', { email, password });
+      await saveSession(response.data.token, response.data.user);
+      navigation.replace('Exams');
+    } catch (error) {
+      Alert.alert(
+        'Could not log in',
+        error.response?.data?.error || 'Check your connection and try again.',
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
-    <View style={ styles.mainpoint}>
-      <Slideshow />
-      <View style={ styles.login}>
-      <Text variant="headlineSmall" style={styles.title}>Login</Text>
+    <SafeAreaView style={styles.safeArea}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        <Slideshow />
+        <View style={styles.formCard}>
+          <Text style={styles.eyebrow}>STUDENT PORTAL</Text>
+          <Text variant="headlineSmall" style={styles.title}>Welcome back</Text>
+          <Text style={styles.description}>
+            Sign in to choose your exam type and continue your preparation.
+          </Text>
 
-      <TextInput label="Email" value={email} onChangeText={setEmail} />
-      <TextInput
-        label="Password"
-        secureTextEntry
-        value={password}
-        onChangeText={setPassword}
-        style={{ marginTop:10 }}
-      />
+          <TextInput
+            mode="outlined"
+            label="Email address"
+            value={email}
+            onChangeText={setEmail}
+            autoCapitalize="none"
+            keyboardType="email-address"
+            autoComplete="email"
+            style={styles.input}
+          />
+          <TextInput
+            mode="outlined"
+            label="Password"
+            secureTextEntry
+            value={password}
+            onChangeText={setPassword}
+            autoComplete="current-password"
+            style={styles.input}
+          />
 
-      <Button mode="contained" style={{ marginTop:20 }} onPress={login}>
-        Login
-      </Button>
-      <Button onPress={() => navigation.navigate('Register')}>
-              Register
-            </Button>
-      </View>
-      <View style={styles.home}>
-             <Button onPress={() => navigation.navigate('Landing')}>
-                  <Text style={styles.homeText}>Home</Text>
-      
+          <Button
+            mode="contained"
+            onPress={login}
+            loading={loading}
+            disabled={loading}
+            contentStyle={styles.submitContent}
+            style={styles.submitButton}
+          >
+            Sign in
+          </Button>
+          <View style={styles.registerRow}>
+            <Text style={styles.registerPrompt}>New to JAMBSharp?</Text>
+            <Button compact onPress={() => navigation.navigate('Register')}>
+              Create account
             </Button>
           </View>
-    </View>
+        </View>
+        <Button onPress={() => navigation.navigate('Landing')} style={styles.backButton}>
+          Back to home
+        </Button>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
-const styles = StyleSheet.create({
-  home:{
-    backgroundColor: '#051261ff',
-    textAlign: 'center',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 10,
-    marginBottom:20,
-  },
-  homeText:{
-    alignItems: 'center',
-    padding: 10,
-    color: '#faf9f9ff',
-    fontSize: 16,
-    fontWeight: 'bold',
-    textAlign: 'center',
-    borderRadius: 10,
-  },
-mainpoint:{
-  flex: 1,
-   backgroundColor: '#fcfbfbff' 
-},
-login:{
-   flex: 1,
-    padding: 20,
-    justifyContent: 'center',
-    backgroundColor: '#fff',
-},
- title: {
-    marginBottom: 20,
-    textAlign: 'center',
-  },
 
-  });
+const styles = StyleSheet.create({
+  safeArea: { flex: 1, backgroundColor: colors.background },
+  content: { paddingBottom: 28 },
+  formCard: {
+    marginHorizontal: 20,
+    marginTop: 18,
+    padding: 20,
+    borderRadius: 20,
+    backgroundColor: colors.surface,
+  },
+  eyebrow: { color: colors.green, fontSize: 10, fontWeight: '800', letterSpacing: 1.2 },
+  title: { marginTop: 5, color: colors.navy, fontWeight: '800' },
+  description: { marginTop: 6, marginBottom: 18, color: colors.muted, lineHeight: 20 },
+  input: { marginTop: 10, backgroundColor: colors.surface },
+  submitButton: { marginTop: 16, borderRadius: 10 },
+  submitContent: { minHeight: 48 },
+  registerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 12,
+  },
+  registerPrompt: { color: colors.muted, fontSize: 13 },
+  backButton: { alignSelf: 'center', marginTop: 8 },
+});

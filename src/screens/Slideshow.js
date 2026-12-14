@@ -1,83 +1,74 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { View, FlatList, Image, Dimensions, StyleSheet } from 'react-native';
+import React from 'react';
+import { ImageBackground, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text } from 'react-native-paper';
-
-const { width } = Dimensions.get('window');
-
-const SLIDES = [
-  { id: '1', title: 'Welcome', image: require('../assets/cbt1.jpeg') },
-  { id: '2', title: 'Practice', image: require('../assets/cbt2.jpeg') },
-  { id: '3', title: 'Succeed', image: require('../assets/cbt3.jpeg') },
-];
+import { colors } from '../theme';
 
 export default function Slideshow() {
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const flatListRef = useRef(null);
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      let nextIndex = currentIndex + 1;
-      if (nextIndex >= SLIDES.length) {
-        nextIndex = 0;
-      }
-      flatListRef.current?.scrollToIndex({ index: nextIndex, animated: true });
-      setCurrentIndex(nextIndex);
-    }, 3000);
-
-    return () => clearInterval(interval);
-  }, [currentIndex]);
-
-  const onMomentumScrollEnd = (event) => {
-    const index = Math.round(event.nativeEvent.contentOffset.x / width);
-    setCurrentIndex(index);
-  };
-
-  const renderSlide = ({ item }) => (
-    <View style={styles.slide}>
-      <Image source={item.image} style={styles.slideImage} resizeMode="cover" />
-      <View style={styles.slideOverlay}>
-        <Text variant="headlineSmall" style={styles.slideText}>{item.title}</Text>
-      </View>
-    </View>
-  );
+  const { width } = useWindowDimensions();
+  const compact = width < 380;
 
   return (
-    <View style={styles.slideshowContainer}>
-      <FlatList
-        ref={flatListRef}
-        data={SLIDES}
-        renderItem={renderSlide}
-        keyExtractor={(item) => item.id}
-        horizontal
-        pagingEnabled
-        showsHorizontalScrollIndicator={false}
-        onMomentumScrollEnd={onMomentumScrollEnd}
-        getItemLayout={(data, index) => ({ length: width, offset: width * index, index })}
-      />
-    </View>
+    <ImageBackground
+      source={require('../assets/cbt2.jpeg')}
+      resizeMode="cover"
+      style={[styles.banner, compact && styles.compactBanner]}
+      imageStyle={styles.image}
+    >
+      <View style={[styles.overlay, compact && styles.compactOverlay]}>
+        <View style={styles.brandRow}>
+          <View style={[styles.mark, compact && styles.compactMark]}>
+            <Text style={styles.markText}>J</Text>
+          </View>
+          <View style={styles.brandText}>
+            <Text numberOfLines={1} adjustsFontSizeToFit style={styles.brand}>JAMBSharp</Text>
+            <Text numberOfLines={2} adjustsFontSizeToFit style={styles.tagline}>
+              YOUR CBT PREPARATION PORTAL
+            </Text>
+          </View>
+        </View>
+        <Text
+          numberOfLines={2}
+          adjustsFontSizeToFit
+          style={[styles.bannerMessage, compact && styles.compactBannerMessage]}
+        >
+          Prepare with focus.{"\n"}Walk in with confidence.
+        </Text>
+      </View>
+    </ImageBackground>
   );
 }
 
 const styles = StyleSheet.create({
-  slideshowContainer: {
-    height: 200,
+  banner: {
+    height: 190,
+    marginHorizontal: 20,
+    marginTop: 16,
+    overflow: 'hidden',
+    borderRadius: 22,
   },
-  slide: {
-    width: width,
-    height: 200,
+  compactBanner: { height: 170, marginHorizontal: 12, borderRadius: 18 },
+  image: { borderRadius: 22 },
+  overlay: {
+    flex: 1,
+    justifyContent: 'space-between',
+    padding: 20,
+    backgroundColor: 'rgba(11, 31, 51, 0.78)',
+  },
+  compactOverlay: { padding: 16 },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 11 },
+  brandText: { flex: 1 },
+  mark: {
+    width: 42,
+    height: 42,
     justifyContent: 'center',
     alignItems: 'center',
+    borderRadius: 13,
+    backgroundColor: colors.gold,
   },
-  slideImage: {
-    ...StyleSheet.absoluteFillObject,
-  },
-  slideOverlay: {
-    backgroundColor: 'rgba(0,0,0,0.3)',
-    padding: 10,
-    borderRadius: 5,
-  },
-  slideText: {
-    color: '#fff',
-    fontWeight: 'bold',
-  },
+  compactMark: { width: 38, height: 38 },
+  markText: { color: colors.navy, fontSize: 24, fontWeight: '900' },
+  brand: { color: '#fff', fontSize: 18, fontWeight: '800', letterSpacing: 0.2 },
+  tagline: { marginTop: 2, color: '#D5E2EA', fontSize: 9, fontWeight: '700', letterSpacing: 1.1 },
+  bannerMessage: { color: '#fff', fontSize: 20, lineHeight: 26, fontWeight: '700' },
+  compactBannerMessage: { fontSize: 18, lineHeight: 23 },
 });
